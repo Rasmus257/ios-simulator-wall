@@ -41,7 +41,7 @@ The video is cropped to fill the grid.
 2. Each simulator opens [a web page](phone.html) that plays its slice on a loop, and records its own screen.
 3. [video.mjs](video.mjs) lines the recordings up and joins them into one video.
 
-Lining them up is the hard part, because no two simulators are on the same frame at the same time. So the page draws the current frame number along its top edge, as a row of black and white cells:
+Lining them up is the hard part, because the simulators are rarely on the same frame at the same time. So the page draws the current frame number along its top edge, as a row of black and white cells:
 
 ![Three raw recordings, each with a different pattern of black and white cells under the status bar](images/markers.png)
 
