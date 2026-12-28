@@ -1,0 +1,68 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>phone</title>
+<style>
+  body { margin: 0; background: #000; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+<canvas role="img" aria-label="loading"></canvas>
+<script type="module">
+  const WIDTH = 90;
+  const HEIGHT = 195;
+  const FPS = 30;
+  const STATUS_BAR = 47;
+  const MARKER_HEIGHT = 14;
+  const MARKER_CELLS = 16;
+
+  const canvas = document.querySelector("canvas");
+  const screenContext = canvas.getContext("2d");
+  const picture = new OffscreenCanvas(WIDTH, HEIGHT);
+  const pictureContext = picture.getContext("2d");
+  const pixels = pictureContext.createImageData(WIDTH, HEIGHT);
+
+  const slice = new URLSearchParams(location.search).get("slice");
+  const response = await fetch(`${slice}.gz`);
+  const unzipped = response.body.pipeThrough(new DecompressionStream("gzip"));
+  const video = new Uint8Array(await new Response(unzipped).arrayBuffer());
+  const frameSize = WIDTH * HEIGHT;
+  const frameCount = video.length / frameSize;
+
+  function drawPicture(frame) {
+    for (let i = 0; i < frameSize; i++) {
+      pixels.data.fill(video[frame * frameSize + i], i * 4, i * 4 + 3);
+      pixels.data[i * 4 + 3] = 255;
+    }
+    pictureContext.putImageData(pixels, 0, 0);
+    // The slice covers the whole screen, so the part behind the status bar is cut off.
+    screenContext.drawImage(picture, 0, -STATUS_BAR, innerWidth, screen.height);
+  }
+
+  // Writes the frame number as black and white cells along the top edge. video.mjs reads it
+  // back from the recording: a white cell, 12 bits of frame number, 2 check bits, a black cell.
+  function drawMarker(frame) {
+    const check = (frame ^ (frame >> 5)) & 3;
+    const bits = 1 | (frame << 1) | (check << 13);
+    const cell = innerWidth / MARKER_CELLS;
+    for (let i = 0; i < MARKER_CELLS; i++) {
+      screenContext.fillStyle = (bits >> i) & 1 ? "#fff" : "#000";
+      screenContext.fillRect(i * cell, 0, cell, MARKER_HEIGHT);
+    }
+  }
+
+  let shown = -1;
+  function draw() {
+    requestAnimationFrame(draw);
+    const frame = Math.floor((Date.now() / 1000) * FPS) % frameCount;
+    if (frame === shown) return;
+    if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+    }
+    drawPicture(frame);
+    drawMarker(frame);
+    shown = frame;
+  }
+
+  draw();
+  canvas.ariaLabel = "playing";
+</script>

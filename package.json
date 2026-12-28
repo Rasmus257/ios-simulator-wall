@@ -1,0 +1,17 @@
+{
+  "name": "ios-simulator-wall",
+  "version": "1.0.0",
+  "description": "Play a video across a grid of iOS simulators",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node wall.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "runcloud": "^0.2.290"
+  }
+}
