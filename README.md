@@ -1,6 +1,6 @@
 # ios-simulator-wall
 
-Play any video across a wall of iOS simulators.
+Play any video across a wall of iOS simulators, running on [Run Cloud](https://run.cloud).
 
 ![Bad Apple playing across 24 iOS simulators in an 8 by 3 grid](images/bad-apple.gif)
 
@@ -54,5 +54,7 @@ A simulator costs $0.02 a minute, so the default run is about $0.15. Everything 
 Start small. A big grid needs that many free simulators at once, and the script stops if it can't get them all.
 
 ## Credits
+
+The simulators, the screen recordings and the sandbox that serves the page all run on [Run Cloud](https://run.cloud).
 
 The clip in the demo is from the [Bad Apple!! shadow art video](https://www.youtube.com/watch?v=FtutLA63Cp8). It isn't part of this project or its license.
