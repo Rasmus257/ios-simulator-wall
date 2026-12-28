@@ -59,7 +59,7 @@ These are three raw recordings at the same moment. They are on frames 270, 265 a
 
 Times count from the first simulator starting. In the big run, two simulators had to wait for a free slot, and two tiles were recorded again afterwards for another $0.08.
 
-A simulator costs $0.02 a minute. Each one is billed from start to release, so most of this is getting ready, not recording. The script prints the same numbers after every run, and releases everything when it ends, also when you stop it with Ctrl-C.
+A simulator costs $0.02 a minute. Each one is billed from start to release, so most of this is getting ready, not recording. The script prints the times and the total cost after every run, and releases everything when it ends, also when you stop it with Ctrl-C.
 
 Start small. A big grid needs that many free simulators at once, and the script stops if it can't get them all.
 
