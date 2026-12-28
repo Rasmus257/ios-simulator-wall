@@ -47,9 +47,19 @@ Lining them up is the hard part, because the simulators are rarely on the same f
 
 These are three raw recordings at the same moment. They are on frames 270, 265 and 264. The script reads that number from every recorded frame, puts the frames in order, and paints over the cells.
 
-## Cost
+## Time and cost
 
-A simulator costs $0.02 a minute, so the default run is about $0.15. Everything is released when the script ends, also when you stop it with Ctrl-C.
+| | Bad Apple, 24 simulators | Default, 4 simulators |
+| --- | --- | --- |
+| Length of the video | 30s | 15s |
+| Simulators started and ready to record | 2m 45s | 1m 16s |
+| Recorded and released | 3m 56s | 1m 45s |
+| Simulator time billed | 89 minutes | 6.6 minutes |
+| Cost | $1.78 | $0.13 |
+
+Times count from the first simulator starting. In the big run, two simulators had to wait for a free slot, and two tiles were recorded again afterwards for another $0.08.
+
+A simulator costs $0.02 a minute. The script prints the same numbers after every run, and releases everything when it ends, also when you stop it with Ctrl-C.
 
 Start small. A big grid needs that many free simulators at once, and the script stops if it can't get them all.
 

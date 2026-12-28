@@ -24,6 +24,7 @@ const RUN = `wall-${randomBytes(4).toString("hex")}`;
 const phones = [];
 let sandbox;
 let workDir;
+let released = false;
 
 async function runcloud(...args) {
   const { stdout } = await promisify(execFile)(RUNCLOUD, args, { timeout: 120_000 });
@@ -122,6 +123,9 @@ function findNode(nodes, matches) {
 async function tapNode(id, { bounds }, screen) {
   const x = (bounds.x + bounds.width / 2) / screen.width;
   const y = (bounds.y + bounds.height / 2) / screen.height;
+  // While it is still sliding in it can be reported off screen. The next look finds it.
+  const onScreen = x >= 0 && x <= 1 && y >= 0 && y <= 1;
+  if (!onScreen) return;
   await retry(() => runcloud("ios", "tap", id, x.toFixed(3), y.toFixed(3)));
 }
 
@@ -155,7 +159,7 @@ async function record(seconds) {
   }));
 }
 
-async function cleanUp() {
+async function release() {
   // Listed by name, so a simulator that was still starting is released too.
   const sessions = await retry(() => runcloudJson("ios", "list")).catch(() => []);
   const ids = new Set(phones.filter(Boolean));
@@ -168,7 +172,24 @@ async function cleanUp() {
   if (results.some(({ status }) => status === "rejected")) {
     console.error("Could not release everything. Check https://run.cloud for running sessions.");
   }
+  released = true;
+}
+
+async function cleanUp() {
+  if (!released) await release();
   if (workDir) await rm(workDir, { recursive: true, force: true });
+}
+
+/** What the simulators were billed for. The bill is complete once it has an end time. */
+async function readBill() {
+  const bills = await Promise.all(phones.map((id) => retry(async () => {
+    const { metering } = await runcloudJson("ios", "get", id);
+    if (!metering?.endedAt) throw new Error("The bill is not ready yet");
+    return metering;
+  })));
+  const seconds = bills.reduce((sum, bill) => sum + bill.billedSeconds, 0);
+  const dollars = bills.reduce((sum, bill) => sum + Number(bill.totalUsd), 0);
+  return `${(seconds / 60).toFixed(1)} simulator minutes, $${dollars.toFixed(2)}`;
 }
 
 async function main() {
@@ -180,11 +201,16 @@ async function main() {
   const { slices, frameCount } = await sliceVideo(video, { columns, rows, start, seconds });
 
   console.log(`Starting ${count} simulators`);
+  const started = performance.now();
+  const elapsed = () => `${Math.round((performance.now() - started) / 1000)}s`;
   const [url] = await Promise.all([serve(slices), startPhones(count)]);
   await Promise.all(phones.map((id, i) => openPage(id, `${url}/?slice=${i}`)));
+  console.log(`All playing after ${elapsed()}`);
 
   console.log("Recording");
   const files = await record(frameCount / 30);
+  await release();
+  console.log(`Recorded and released after ${elapsed()}`);
 
   console.log("Joining the recordings");
   const missed = await joinRecordings(files, { columns, rows, frameCount }, output);
@@ -192,6 +218,7 @@ async function main() {
     if (frames > 0) console.log(`Simulator ${i} missed ${frames} of ${frameCount} frames`);
   });
   console.log(`Saved ${output}`);
+  console.log(`Cost: ${await readBill().catch(() => "not available yet")}`);
 }
 
 process.once("SIGINT", async () => {
