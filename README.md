@@ -1,33 +1,58 @@
 # ios-simulator-wall
 
-Plays a video across a grid of iOS simulators. Each simulator opens a web page, plays its own slice of the video and records its own screen. The recordings are then lined up and joined into one video.
+Play any video across a wall of iOS simulators.
 
-We used an earlier version of this to play Bad Apple on 24 of them.
+![Bad Apple playing across 24 iOS simulators in an 8 by 3 grid](images/bad-apple.gif)
 
-## Run it
+Every tile is its own simulator with Safari open, playing one slice of the video. This is Bad Apple on 24 of them, made with an earlier version of this script.
 
-You need Node 20 or newer, [ffmpeg](https://ffmpeg.org), and a [Run Cloud](https://run.cloud) account with billing set up. The simulators run there, so this works on any computer, not only a Mac.
+## Quick start
+
+You need Node 20 or newer, [ffmpeg](https://ffmpeg.org) and a [Run Cloud](https://run.cloud) account with billing set up. The simulators run in the cloud, so you don't need a Mac.
 
 ```bash
+git clone https://github.com/Rasmus257/ios-simulator-wall
+cd ios-simulator-wall
 npm install
 npx runcloud login
 node wall.mjs video.mp4
 ```
 
-This plays the first 15 seconds on 4 simulators and saves `wall.mp4`. It takes about two minutes.
+About two minutes later you have `wall.mp4`: the first 15 seconds of your video on 4 simulators, in black and white and without sound.
+
+## Options
 
 ```bash
 node wall.mjs video.mp4 --grid 3x2 --start 30 --seconds 20
 ```
 
-Every phone is a tall 9:19.5 rectangle, so `4x1` fits a widescreen video and `8x3` fits 4:3. The video is cropped to fill the grid. The result is black and white and has no sound.
+| Option | Default | |
+| --- | --- | --- |
+| `--grid` | `4x1` | Simulators across and down. `4x1` fits a widescreen video, `8x3` fits 4:3. |
+| `--start` | `0` | Where in the video to start, in seconds. |
+| `--seconds` | `15` | How much of the video to play, up to 60. |
+| `--output` | `wall.mp4` | Where to save the result. |
+
+The video is cropped to fill the grid.
+
+## How it works
+
+1. ffmpeg cuts the video into one slice per simulator.
+2. Each simulator opens [a web page](phone.html) that plays its slice on a loop, and records its own screen.
+3. [video.mjs](video.mjs) lines the recordings up and joins them into one video.
+
+Lining them up is the hard part, because no two simulators are on the same frame at the same time. So the page draws the current frame number along its top edge, as a row of black and white cells:
+
+![Three raw recordings, each with a different pattern of black and white cells under the status bar](images/markers.png)
+
+These are three raw recordings at the same moment. They are on frames 270, 265 and 264. The script reads that number from every recorded frame, puts the frames in order, and paints over the cells.
 
 ## Cost
 
-Simulators cost $0.02 a minute each, so the default run costs about $0.15. They are released when the script ends, including when you stop it with Ctrl-C.
+A simulator costs $0.02 a minute, so the default run is about $0.15. Everything is released when the script ends, also when you stop it with Ctrl-C.
 
-Start small. A big grid needs that many free simulators at the same moment, and the script stops if it can't get them all.
+Start small. A big grid needs that many free simulators at once, and the script stops if it can't get them all.
 
-## How the recordings line up
+## Credits
 
-The simulators don't start recording at the same time, so the page draws the current frame number as a row of black and white cells along its top edge. `video.mjs` reads that number from every recorded frame, uses it to put the frames in order, and then paints over it.
+The clip in the demo is from the [Bad Apple!! shadow art video](https://www.youtube.com/watch?v=FtutLA63Cp8). It isn't part of this project or its license.
